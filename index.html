@@ -1435,6 +1435,8 @@ button:active{transform:scale(.95)}
       <div id="webDriveConfigBox" style="display:none; margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
         <label style="margin-top:0;">URL Web App Google Apps Script (opzionale)</label>
         <input type="url" id="googleScriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" onchange="saveGoogleScriptUrl(this.value)">
+        <label>Chiave di accesso a Google Drive</label>
+        <input type="password" id="driveKeyInput" placeholder="La stessa chiave impostata nello script" onchange="saveDriveKey(this.value)">
         <div class="row-2" style="margin-top:8px;">
           <button class="btn-sm btn-green" onclick="syncToGoogleDriveDebounced()">☁️ Salva su Drive</button>
           <button class="btn-sm" onclick="pullFromGoogleDrive()">📥 Carica da Drive</button>
@@ -2049,6 +2051,28 @@ function gasCall(fn, ...args) {
     } catch (e) { reject(e); }
   });
 }
+const DRIVE_KEY_STORE = "palestra_drive_key";
+function getDriveKey(askIfMissing) {
+  let k = "";
+  try { k = localStorage.getItem(DRIVE_KEY_STORE) || ""; } catch (e) {}
+  if (!k && askIfMissing) {
+    k = (prompt("Inserisci la chiave di accesso a Google Drive:") || "").trim();
+    if (k) { try { localStorage.setItem(DRIVE_KEY_STORE, k); } catch (e) {} }
+  }
+  return k;
+}
+function driveKeyRifiutata() {
+  try { localStorage.removeItem(DRIVE_KEY_STORE); } catch (e) {}
+  const badge = document.getElementById("saveBadge");
+  if (badge) badge.textContent = "🔒";
+  alert("🔒 Chiave Google Drive non valida. Reinseriscila nelle Impostazioni (Gestione) oppure alla prossima apertura.");
+}
+function saveDriveKey(val) {
+  try {
+    const v = (val || "").trim();
+    if (v) localStorage.setItem(DRIVE_KEY_STORE, v); else localStorage.removeItem(DRIVE_KEY_STORE);
+  } catch (e) {}
+}
 let __gdriveSyncTimer = null;
 function syncToGoogleDriveDebounced() {
   const url = (state.cfg && state.cfg.googleScriptUrl || "").trim();
@@ -2058,14 +2082,17 @@ function syncToGoogleDriveDebounced() {
   if (badge) badge.textContent = "☁️⏳";
   __gdriveSyncTimer = setTimeout(async () => {
     try {
+      const key = getDriveKey(true);
+      if (!key) { if (badge) badge.textContent = "🔒"; return; }
       if (HAS_GAS) {
-        await gasCall("saveData", JSON.stringify(state));
+        const okSave = await gasCall("saveData", JSON.stringify(state), key);
+        if (okSave === false) { driveKeyRifiutata(); return; }
       } else {
         await fetch(url, {
           method: "POST",
           mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "save", payload: state })
+          body: JSON.stringify({ action: "save", key: key, payload: state })
         });
       }
       if (badge) {
@@ -2087,16 +2114,20 @@ async function pullFromGoogleDrive(silent = false) {
   const url = (state.cfg && state.cfg.googleScriptUrl || "").trim();
   if (!url && !HAS_GAS) { if (!silent) alert("Inserisci prima l'URL di Google Apps Script nelle impostazioni."); return; }
   const badge = document.getElementById("saveBadge");
+  const key = getDriveKey(true);
+  if (!key) { if (badge) badge.textContent = "🔒"; return; }
   if (badge) badge.textContent = "☁️⏳";
   try {
     let data = null;
     if (HAS_GAS) {
-      const txt = await gasCall("loadData");
+      const txt = await gasCall("loadData", key);
+      if (txt === "ERR_KEY") { driveKeyRifiutata(); return; }
       data = txt ? JSON.parse(txt) : null;
     } else {
       const sep = url.includes("?") ? "&" : "?";
-      const res = await fetch(`${url}${sep}action=load&t=${Date.now()}`);
+      const res = await fetch(`${url}${sep}action=load&key=${encodeURIComponent(key)}&t=${Date.now()}`);
       data = await res.json();
+      if (data && data.error === "unauthorized") { driveKeyRifiutata(); return; }
     }
     const remoteState = data && (data.payload || data);
     if (remoteState && remoteState.db) {
@@ -4811,6 +4842,8 @@ function renderSettings() {
   if (webBox) webBox.style.display = plat === "web" ? "block" : "none";
   const urlInp = document.getElementById("googleScriptUrlInput");
   if (urlInp) urlInp.value = state.cfg.googleScriptUrl || "";
+  const keyInp = document.getElementById("driveKeyInput");
+  if (keyInp) { try { keyInp.value = localStorage.getItem(DRIVE_KEY_STORE) || ""; } catch (e) {} }
 
   const mode = state.cfg.timerMode || (isScriptableActive() ? "ios_notif" : "web");
   ["ios_notif", "wakelock", "web"].forEach(m => {
