@@ -2053,20 +2053,60 @@ function gasCall(fn, ...args) {
   });
 }
 const DRIVE_KEY_STORE = "palestra_drive_key";
-function getDriveKey(askIfMissing) {
+function askDriveKey(msg) {
+  if (window.__keyPromise) return window.__keyPromise;
+  window.__keyPromise = new Promise(function (resolve) {
+    const ov = document.createElement("div");
+    ov.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,0.88);display:flex;align-items:center;justify-content:center;padding:20px;";
+    const box = document.createElement("div");
+    box.style.cssText = "background:#1c1c1e;color:#fff;border-radius:16px;padding:20px;max-width:340px;width:100%;font-family:-apple-system,system-ui,sans-serif;text-align:center;";
+    const h = document.createElement("div");
+    h.style.cssText = "font-size:18px;font-weight:700;margin-bottom:6px;";
+    h.textContent = "🔒 Chiave Google Drive";
+    const m = document.createElement("div");
+    m.style.cssText = "font-size:13px;opacity:0.85;margin-bottom:12px;";
+    m.textContent = msg || "Inserisci la chiave per caricare e salvare i dati su Drive.";
+    const inp = document.createElement("input");
+    inp.type = "password";
+    inp.autocomplete = "off";
+    inp.style.cssText = "width:100%;box-sizing:border-box;padding:12px;font-size:16px;border-radius:10px;border:1px solid #555;background:#000;color:#fff;margin-bottom:12px;";
+    const ok = document.createElement("button");
+    ok.textContent = "Conferma";
+    ok.style.cssText = "width:100%;padding:12px;font-size:16px;font-weight:700;border:none;border-radius:10px;background:#2ECC71;color:#000;margin-bottom:8px;";
+    const no = document.createElement("button");
+    no.textContent = "Continua senza Drive";
+    no.style.cssText = "width:100%;padding:10px;font-size:14px;border:none;border-radius:10px;background:#333;color:#fff;";
+    function chiudi(val) {
+      try { ov.remove(); } catch (e) {}
+      window.__keyPromise = null;
+      resolve(val);
+    }
+    ok.onclick = function () {
+      const k = (inp.value || "").trim();
+      if (!k) { inp.focus(); return; }
+      try { localStorage.setItem(DRIVE_KEY_STORE, k); } catch (e) {}
+      chiudi(k);
+    };
+    inp.onkeydown = function (ev) { if (ev.key === "Enter") ok.onclick(); };
+    no.onclick = function () { chiudi(""); };
+    box.appendChild(h); box.appendChild(m); box.appendChild(inp); box.appendChild(ok); box.appendChild(no);
+    ov.appendChild(box);
+    document.body.appendChild(ov);
+    setTimeout(function () { try { inp.focus(); } catch (e) {} }, 150);
+  });
+  return window.__keyPromise;
+}
+async function getDriveKey(askIfMissing) {
   let k = "";
   try { k = localStorage.getItem(DRIVE_KEY_STORE) || ""; } catch (e) {}
-  if (!k && askIfMissing) {
-    k = (prompt("Inserisci la chiave di accesso a Google Drive:") || "").trim();
-    if (k) { try { localStorage.setItem(DRIVE_KEY_STORE, k); } catch (e) {} }
-  }
+  if (!k && askIfMissing) k = await askDriveKey("");
   return k;
 }
-function driveKeyRifiutata() {
+async function driveKeyRifiutata() {
   try { localStorage.removeItem(DRIVE_KEY_STORE); } catch (e) {}
   const badge = document.getElementById("saveBadge");
   if (badge) badge.textContent = "🔒";
-  alert("🔒 Chiave Google Drive non valida. Reinseriscila nelle Impostazioni (Gestione) oppure alla prossima apertura.");
+  return await askDriveKey("Chiave non valida. Riprova.");
 }
 function saveDriveKey(val) {
   try {
@@ -2083,11 +2123,11 @@ function syncToGoogleDriveDebounced() {
   if (badge) badge.textContent = "☁️⏳";
   __gdriveSyncTimer = setTimeout(async () => {
     try {
-      const key = getDriveKey(true);
+      const key = await getDriveKey(true);
       if (!key) { if (badge) badge.textContent = "🔒"; return; }
       if (HAS_GAS) {
         const okSave = await gasCall("saveData", JSON.stringify(state), key);
-        if (okSave === false) { driveKeyRifiutata(); return; }
+        if (okSave === false) { const k2 = await driveKeyRifiutata(); if (k2) syncToGoogleDriveDebounced(); return; }
       } else {
         await fetch(url, {
           method: "POST",
@@ -2115,20 +2155,20 @@ async function pullFromGoogleDrive(silent = false) {
   const url = (state.cfg && state.cfg.googleScriptUrl || "").trim();
   if (!url && !HAS_GAS) { if (!silent) alert("Inserisci prima l'URL di Google Apps Script nelle impostazioni."); return; }
   const badge = document.getElementById("saveBadge");
-  const key = getDriveKey(true);
+  const key = await getDriveKey(true);
   if (!key) { if (badge) badge.textContent = "🔒"; return; }
   if (badge) badge.textContent = "☁️⏳";
   try {
     let data = null;
     if (HAS_GAS) {
       const txt = await gasCall("loadData", key);
-      if (txt === "ERR_KEY") { driveKeyRifiutata(); return; }
+      if (txt === "ERR_KEY") { const k2 = await driveKeyRifiutata(); if (k2) pullFromGoogleDrive(silent); return; }
       data = txt ? JSON.parse(txt) : null;
     } else {
       const sep = url.includes("?") ? "&" : "?";
       const res = await fetch(`${url}${sep}action=load&key=${encodeURIComponent(key)}&t=${Date.now()}`);
       data = await res.json();
-      if (data && data.error === "unauthorized") { driveKeyRifiutata(); return; }
+      if (data && data.error === "unauthorized") { const k2 = await driveKeyRifiutata(); if (k2) pullFromGoogleDrive(silent); return; }
     }
     const remoteState = data && (data.payload || data);
     if (remoteState && remoteState.db) {
