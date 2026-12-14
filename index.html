@@ -1792,7 +1792,7 @@ const DEFAULT_STATE = {
   seduteMeta: {},
   cfg: {
     platformMode: HAS_SCRIPTABLE_BRIDGE ? "scriptable" : "web",
-    googleScriptUrl: "https://script.google.com/macros/s/AKfycbwLHTlJInk2J-JrVwObtoB1caRZREzNW13IsuuiyfVQFrJB0G-g1I_0UqJ7qzW4gNOTww/exec",
+    googleScriptUrl: "https://script.google.com/macros/s/AKfycbyytNtc7nluGNZoPWFXdQvkJNtuIJcizJO1_LpRnXavpgB4XPbUXHRQok7-drTRI9wTnw/exec",
     timerMode: HAS_SCRIPTABLE_BRIDGE ? "ios_notif" : "web",
     theme: "dark",
     settimaneScarico: []
@@ -1843,7 +1843,8 @@ function migrateAndNormalizeState(s) {
   if (!s || !s.db) s = JSON.parse(JSON.stringify(DEFAULT_STATE));
   if (!s.cfg) s.cfg = { platformMode: HAS_SCRIPTABLE_BRIDGE ? "scriptable" : "web", googleScriptUrl: "", timerMode: HAS_SCRIPTABLE_BRIDGE ? "ios_notif" : "web", theme: "dark", settimaneScarico: [] };
   if (!s.cfg.platformMode) s.cfg.platformMode = HAS_SCRIPTABLE_BRIDGE ? "scriptable" : "web";
-  if (typeof s.cfg.googleScriptUrl !== "string" || !s.cfg.googleScriptUrl.trim()) s.cfg.googleScriptUrl = "https://script.google.com/macros/s/AKfycbwLHTlJInk2J-JrVwObtoB1caRZREzNW13IsuuiyfVQFrJB0G-g1I_0UqJ7qzW4gNOTww/exec";
+  if (typeof s.cfg.googleScriptUrl === "string" && s.cfg.googleScriptUrl.indexOf("AKfycbwLHTlJ") !== -1) s.cfg.googleScriptUrl = "https://script.google.com/macros/s/AKfycbyytNtc7nluGNZoPWFXdQvkJNtuIJcizJO1_LpRnXavpgB4XPbUXHRQok7-drTRI9wTnw/exec";
+  if (typeof s.cfg.googleScriptUrl !== "string" || !s.cfg.googleScriptUrl.trim()) s.cfg.googleScriptUrl = "https://script.google.com/macros/s/AKfycbyytNtc7nluGNZoPWFXdQvkJNtuIJcizJO1_LpRnXavpgB4XPbUXHRQok7-drTRI9wTnw/exec";
   if (!s.cfg.theme) s.cfg.theme = "dark";
   const effectiveScriptable = (s.cfg.platformMode === "web") ? false : HAS_SCRIPTABLE_BRIDGE;
   if (!effectiveScriptable && s.cfg.timerMode === "ios_notif") s.cfg.timerMode = "web";
