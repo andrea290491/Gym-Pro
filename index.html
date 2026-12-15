@@ -5,9 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Palestra Pro (chiave v3)</title>
+<title>Palestra Pro</title>
 <script>["gesturestart","gesturechange","gestureend"].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault();});});var _lt=0;document.addEventListener("touchend",function(e){var n=Date.now();if(n-_lt<350)e.preventDefault();_lt=n;},{passive:false});</script>
-<style>html,body{touch-action:manipulation;}</style>
+<style>html,body{touch-action:manipulation;}  .mus-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:10px}
+  .mus-head{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13px;cursor:pointer}
+  .mus-pills{display:flex;gap:6px;margin:8px 0}
+  .mus-pill{flex:1;text-align:center;padding:6px;border-radius:10px;border:1px solid var(--border);font-size:12px;font-weight:700;color:var(--muted);cursor:pointer}
+  .mus-pill.on{background:var(--accent-dim);color:var(--accent);border-color:var(--accent)}
+  .mus-figs{display:flex;justify-content:center;gap:14px}
+  .mus-figs svg{width:42%;max-width:150px;height:auto}
+  .mus-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  .mus-chip{font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid var(--border);color:var(--muted)}
+  .mus-chip.p{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .mus-chip.s{background:var(--accent-dim);color:var(--accent);border-color:var(--accent)}
+  .ex-mini{flex:0 0 auto;margin-left:6px;cursor:pointer}
+  .ex-mini svg{width:46px;height:auto;display:block}
+</style>
 <style>
   :root {
     --bg: #0D0F14;
@@ -1184,6 +1197,8 @@ button:active{transform:scale(.95)}
       <button class="btn-sm" style="padding:4px 8px; font-size:11px;" onclick="resetTodayTempOrder()">Ripristina ordine base</button>
     </div>
 
+    <div id="muscleCard"></div>
+
     <div id="exerciseList"></div>
 
     <button class="btn-full btn-sm" style="margin-top:6px;" onclick="openAddExerciseModal()">
@@ -1417,9 +1432,9 @@ button:active{transform:scale(.95)}
     </div>
 
     <div class="card">
-      <h3>📱 Modalità App (Scriptable vs Web)</h3>
+      <h3>📱 Dispositivo, notifiche e timer</h3>
       <p style="font-size:12px; color:var(--muted); margin-top:0;">
-        Scegli dove stai usando <b>Palestra Pro</b>: i tuoi dati restano compatibili al 100% tra le due modalità.
+        Dove usi l'app (Web o Scriptable) e come funziona il recupero: tutto qui.
       </p>
 
       <div class="radio-card" id="plat-scriptable" onclick="setPlatformMode('scriptable')">
@@ -1429,26 +1444,24 @@ button:active{transform:scale(.95)}
 
       <div class="radio-card" id="plat-web" onclick="setPlatformMode('web')">
         <div class="rc-title">🌐 Web / Browser / Google Drive</div>
-        <div class="rc-desc">Usa l'app da Safari, Chrome o PC con salvataggio locale e sincronizzazione opzionale su Google Drive tramite Google Apps Script.</div>
+        <div class="rc-desc">Usa l'app da Safari, Chrome o PC. I dati restano solo su questo dispositivo: ogni tanto usa «Esporta JSON» qui sotto e salva il file dove vuoi (anche su Google Drive).</div>
       </div>
 
-      <div id="webDriveConfigBox" style="display:none; margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-        <label style="margin-top:0;">URL Web App Google Apps Script (opzionale)</label>
+      <div id="webDriveConfigBox" hidden style="display:none !important; margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
+        <label style="margin-top:0;">Dove salvare i dati</label>
+        <select id="saveModeSelect" onchange="saveSaveMode(this.value)" style="width:100%; margin-bottom:8px;">
+          <option value="device">📱 Solo sul dispositivo</option>
+          <option value="drive">☁️ Google Drive</option>
+        </select>
+        <label>URL Web App Google Apps Script (serve solo per Google Drive)</label>
         <input type="url" id="googleScriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" onchange="saveGoogleScriptUrl(this.value)">
-        <label>Chiave di accesso a Google Drive</label>
-        <input type="password" id="driveKeyInput" placeholder="La stessa chiave impostata nello script" onchange="saveDriveKey(this.value)">
         <div class="row-2" style="margin-top:8px;">
           <button class="btn-sm btn-green" onclick="syncToGoogleDriveDebounced()">☁️ Salva su Drive</button>
           <button class="btn-sm" onclick="pullFromGoogleDrive()">📥 Carica da Drive</button>
         </div>
       </div>
-    </div>
 
-    <div class="card">
-      <h3>⏱️ Modalità Timer di Recupero</h3>
-      <p style="font-size:12px; color:var(--muted); margin-top:0;">
-        Scegli come gestire il recupero in base al dispositivo che stai usando:
-      </p>
+      <div style="margin:14px 0 8px; padding-top:12px; border-top:1px solid var(--border); font-weight:700; font-size:13px;">⏱️ Timer di recupero e notifiche</div>
 
       <div class="radio-card" id="mode-ios_notif" onclick="setTimerMode('ios_notif')">
         <div class="rc-title">🔔 Notifica iOS (Schermo bloccato)</div>
@@ -1483,6 +1496,7 @@ button:active{transform:scale(.95)}
       <p style="font-size:12px; color:var(--muted); margin-top:0;">
         Su iPhone con Scriptable ogni modifica salva in automatico su <b>palestra_dati.json</b> (nuvoletta ☁️✓). Su PC o Android usa i pulsanti qui sotto.
       </p>
+      <p style="font-size:12px;color:var(--muted);margin:0 0 8px">I dati sono salvati solo su questo telefono. Fai un backup ogni tanto: esporta il file e caricalo su Google Drive. Se cancelli i dati di Safari o disinstalli l'app, senza backup li perdi.</p>
       <div class="row-2">
         <button class="btn-sm" onclick="exportJSON()">💾 Esporta JSON</button>
         <button class="btn-sm" onclick="document.getElementById('importFile').click()">📥 Importa JSON</button>
@@ -1499,36 +1513,69 @@ button:active{transform:scale(.95)}
       <h3>ℹ️ Guida Rapida all'Uso</h3>
 
       <div class="info-section">
-        <h4>1. Serie, Carico Piramidale e Record Personale (🏆 PR)</h4>
+        <h4>1. Allenamento</h4>
         <ul>
-          <li><b>Serie a MAX (cedimento):</b> attivabile nella scheda dell'esercizio. Mostra <code>MAX</code> sul quadratino e, al primo tocco, apre subito il tastierino numerico per segnare le ripetizioni raggiunte.</li>
-          <li><b>Superset & Triset:</b> collega 2 o 3 esercizi nello stesso blocco SS/Triset. Spuntando la serie S1 del primo esercizio, l'app spunta in automatico la S1 degli esercizi collegati e avvia il timer di recupero solo alla fine del blocco.</li>
-          <li><b>Modifica carico prima della serie:</b> usa le freccette (es. <code>+2.5</code> / <code>-2.5</code>) prima di spuntare la serie: l'app memorizza il carico esatto su quella singola serie.</li>
-          <li><b>Badge Record (🏆 PR) & Peso a lato (✓ A lato ×2):</b> sotto ogni esercizio vedi sempre il tuo massimale storico assoluto; per macchine a dischi puoi attivare <b>"Peso a lato (×2)"</b>.</li>
-          <li><b>Tieni premuto (o doppio tap) su una singola serie:</b> apre il tastierino rapido per modificare ripetizioni o carico di una serie già spuntata.</li>
+          <li><b>Inizio / Termina allenamento:</b> il pulsante in basso parte verde (<i>Inizio allenamento</i>). Lo tocchi, oppure spunti la prima serie, e parte il cronometro. Poi diventa rosso (<i>Termina allenamento</i>). Quando hai spuntato tutte le serie compare "Vuoi fare altro?" o "Termina allenamento".</li>
+          <li><b>Allenamento già terminato:</b> se tocchi una serie l'app chiede "Vuoi riaprire l'allenamento?". Se confermi il cronometro riprende da dove si era fermato; quando richiudi resta l'ultimo aggiornamento.</li>
+          <li><b>Spuntare una serie:</b> tocca il quadratino della serie. Le serie a <code>MAX</code> (cedimento) aprono subito il tastierino per scrivere le ripetizioni.</li>
+          <li><b>Tieni premuto (o doppio tap) su una serie:</b> apre il tastierino per cambiare ripetizioni e peso di quella serie.</li>
+          <li><b>+ Serie:</b> aggiunge una serie extra, non ancora fatta: la spunti tu quando la completi. <b>− Serie extra</b> la toglie.</li>
+          <li><b>Drop set:</b> aggiungi i drop dalla serie, con le sue ripetizioni e il suo peso.</li>
+          <li><b>Zoom con le dita:</b> disattivato, per non sbagliare i tocchi.</li>
         </ul>
       </div>
 
       <div class="info-section">
-        <h4>2. Significato dei Badge di Progressione</h4>
+        <h4>2. Peso, serie e record (🏆 PR)</h4>
         <ul>
-          <li><span class="prog-badge prog-up">⬆️ +2.5 kg</span> Hai aumentato il carico massimo rispetto all'ultima seduta registrata.</li>
-          <li><span class="prog-badge prog-up">⬆️ +2 rep</span> A parità di peso hai totalizzato più ripetizioni complessive.</li>
-          <li><span class="prog-badge prog-down">↘️ -3 rep</span> Calo momentaneo rispetto alla seduta precedente.</li>
+          <li><b>Cambiare il carico:</b> usa le frecce (+/−) prima di spuntare. Le serie già fatte mantengono il peso con cui le hai eseguite.</li>
+          <li><b>Impostazioni dell'esercizio</b> (peso, serie, ripetizioni, recupero): cambiano la scheda, quindi valgono per oggi e per tutte le volte successive. Le serie già fatte oggi restano.</li>
+          <li><b>Peso a lato (×2):</b> per le macchine a dischi inserisci il peso di un lato; nei grafici e nei record viene contato il doppio.</li>
+          <li><b>Record e festa:</b> scattano solo quando spunti la serie, mai mentre scrivi il peso. Il "Max" sotto il nome dell'esercizio è il massimo delle serie spuntate.</li>
         </ul>
       </div>
 
       <div class="info-section">
-        <h4>3. Timer Separato per Scheda (A, B, C)</h4>
+        <h4>3. Superset, triset e ordine</h4>
         <ul>
-          <li><b>Cronometro in alto a destra (⏱️):</b> ogni giorno (All. A, B, C) ha il suo timer indipendente dentro la settimana. Quando passi a una scheda nuova parte da <code>00:00</code>; se torni su una scheda già fatta rivedi il suo tempo registrato fino a quando non premi <b>Termina Settimana</b>.</li>
-          <li><b>Recupero a schermo bloccato:</b> in <i>Gestione</i> puoi scegliere tra <b>Notifica iOS</b> oppure <b>Wake Lock</b>.</li>
+          <li><b>Crea superserie:</b> sull'esercizio tocca il pulsante e scegli se unirlo con quello sopra o sotto. Il blocco prende i nomi uniti da "+" (es. A + B). Spuntando una serie spunti anche quella degli esercizi collegati e il recupero parte a fine blocco.</li>
+          <li><b>Spostare gli esercizi durante l'allenamento:</b> vale solo per quel giorno. Per cambiare l'ordine in modo definitivo vai in <i>Gestione schede</i>.</li>
+          <li><b>Gestione schede:</b> puoi rinominare la scheda e gli allenamenti, e modificare l'ordine.</li>
         </ul>
       </div>
 
       <div class="info-section">
-        <h4>4. Sincronizzazione e File Portatili</h4>
-        <p>Tutti i dati vivono in un unico file <b>palestra_dati.json</b>. Su iPhone viene aggiornato in automatico su iCloud Drive ad ogni tocco (icona <b>☁️✓</b>).</p>
+        <h4>4. Badge di progressione</h4>
+        <ul>
+          <li><span class="prog-badge prog-up">⬆️ +2.5 kg</span> Carico più alto rispetto all'ultima seduta.</li>
+          <li><span class="prog-badge prog-up">⬆️ +2 rep</span> A parità di peso hai fatto più ripetizioni.</li>
+          <li><span class="prog-badge prog-down">↘️ -3 rep</span> Calo rispetto alla seduta precedente.</li>
+          <li><span class="prog-badge prog-pr">🏆 NUOVO PR!</span> Una serie spuntata oggi supera il tuo massimo storico.</li>
+        </ul>
+      </div>
+
+      <div class="info-section">
+        <h4>5. Timer</h4>
+        <ul>
+          <li><b>Cronometro dell'allenamento:</b> ogni giorno (A, B, C) ha il suo, indipendente. Parte alla prima serie e si può mettere in pausa.</li>
+          <li><b>Recupero:</b> parte dopo ogni serie. L'app capisce da sola se sei su Scriptable (notifica iOS) o sul web, dove il tempo continua anche se esci dall'app e suona quando rientri.</li>
+        </ul>
+      </div>
+
+      <div class="info-section">
+        <h4>6. Altre sezioni</h4>
+        <ul>
+          <li><b>Alimentazione:</b> si attiva dalle impostazioni. Giorni ON (allenamento) e OFF (riposo), con i pasti, e puoi vedere il menu senza modificarlo: modifichi solo con il pulsante <i>Modifica</i>.</li>
+          <li><b>Muscoli:</b> sopra la scheda c'è la barra «Muscoli allenati»: tocca per aprire la figura (fronte e retro) con i muscoli del giorno o di tutta la scheda; ogni esercizio ha la sua miniatura. I muscoli si riconoscono dal nome (macchine Technogym, Hammer Strength, Impulse, Nautilus e esercizi comuni). Se non va bene, aprilo e tocca i muscoli per correggerli.</li>
+          <li><b>Calendario, Grafici e Corpo:</b> storico degli allenamenti, andamento dei carichi e plicometrie. Gli esercizi segnaposto compaiono nei grafici solo dopo che li hai rinominati.</li>
+          <li><b>Report PDF:</b> scheda, pesi, plicometrie e alimentazione, nello stile colorato dell'app.</li>
+          <li><b>Impostazioni:</b> in alto le voci principali, il resto in <i>Impostazioni avanzate</i>. Lo sfondo si sceglie in Gestione.</li>
+        </ul>
+      </div>
+
+      <div class="info-section">
+        <h4>7. Salvataggio dei dati</h4>
+        <p>Tutti i dati stanno in un unico file <b>palestra_dati.json</b>, salvato in automatico ad ogni tocco. Su iPhone con Scriptable va su iCloud Drive. Sul web restano solo sul telefono, senza Google Drive: ogni tanto fai <b>Esporta JSON</b> nelle Impostazioni e salva il file dove preferisci.</p>
       </div>
     </div>
   </div>
@@ -1792,7 +1839,7 @@ const DEFAULT_STATE = {
   seduteMeta: {},
   cfg: {
     platformMode: HAS_SCRIPTABLE_BRIDGE ? "scriptable" : "web",
-    googleScriptUrl: "https://script.google.com/macros/s/AKfycbyytNtc7nluGNZoPWFXdQvkJNtuIJcizJO1_LpRnXavpgB4XPbUXHRQok7-drTRI9wTnw/exec",
+    googleScriptUrl: "",
     timerMode: HAS_SCRIPTABLE_BRIDGE ? "ios_notif" : "web",
     theme: "dark",
     settimaneScarico: []
@@ -1843,8 +1890,8 @@ function migrateAndNormalizeState(s) {
   if (!s || !s.db) s = JSON.parse(JSON.stringify(DEFAULT_STATE));
   if (!s.cfg) s.cfg = { platformMode: HAS_SCRIPTABLE_BRIDGE ? "scriptable" : "web", googleScriptUrl: "", timerMode: HAS_SCRIPTABLE_BRIDGE ? "ios_notif" : "web", theme: "dark", settimaneScarico: [] };
   if (!s.cfg.platformMode) s.cfg.platformMode = HAS_SCRIPTABLE_BRIDGE ? "scriptable" : "web";
-  if (typeof s.cfg.googleScriptUrl === "string" && s.cfg.googleScriptUrl.indexOf("AKfycbwLHTlJ") !== -1) s.cfg.googleScriptUrl = "https://script.google.com/macros/s/AKfycbyytNtc7nluGNZoPWFXdQvkJNtuIJcizJO1_LpRnXavpgB4XPbUXHRQok7-drTRI9wTnw/exec";
-  if (typeof s.cfg.googleScriptUrl !== "string" || !s.cfg.googleScriptUrl.trim()) s.cfg.googleScriptUrl = "https://script.google.com/macros/s/AKfycbyytNtc7nluGNZoPWFXdQvkJNtuIJcizJO1_LpRnXavpgB4XPbUXHRQok7-drTRI9wTnw/exec";
+  if (typeof s.cfg.googleScriptUrl !== "string" || !s.cfg.googleScriptUrl.trim()) s.cfg.googleScriptUrl = "";
+  if (s.cfg.saveMode !== "drive") s.cfg.saveMode = "device";
   if (!s.cfg.theme) s.cfg.theme = "dark";
   const effectiveScriptable = (s.cfg.platformMode === "web") ? false : HAS_SCRIPTABLE_BRIDGE;
   if (!effectiveScriptable && s.cfg.timerMode === "ios_notif") s.cfg.timerMode = "web";
@@ -2052,88 +2099,23 @@ function gasCall(fn, ...args) {
     } catch (e) { reject(e); }
   });
 }
-const DRIVE_KEY_STORE = "palestra_drive_key";
-function askDriveKey(msg) {
-  if (window.__keyPromise) return window.__keyPromise;
-  window.__keyPromise = new Promise(function (resolve) {
-    const ov = document.createElement("div");
-    ov.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,0.88);display:flex;align-items:center;justify-content:center;padding:20px;";
-    const box = document.createElement("div");
-    box.style.cssText = "background:#1c1c1e;color:#fff;border-radius:16px;padding:20px;max-width:340px;width:100%;font-family:-apple-system,system-ui,sans-serif;text-align:center;";
-    const h = document.createElement("div");
-    h.style.cssText = "font-size:18px;font-weight:700;margin-bottom:6px;";
-    h.textContent = "🔒 Chiave Google Drive";
-    const m = document.createElement("div");
-    m.style.cssText = "font-size:13px;opacity:0.85;margin-bottom:12px;";
-    m.textContent = msg || "Inserisci la chiave per caricare e salvare i dati su Drive.";
-    const inp = document.createElement("input");
-    inp.type = "password";
-    inp.autocomplete = "off";
-    inp.style.cssText = "width:100%;box-sizing:border-box;padding:12px;font-size:16px;border-radius:10px;border:1px solid #555;background:#000;color:#fff;margin-bottom:12px;";
-    const ok = document.createElement("button");
-    ok.textContent = "Conferma";
-    ok.style.cssText = "width:100%;padding:12px;font-size:16px;font-weight:700;border:none;border-radius:10px;background:#2ECC71;color:#000;margin-bottom:8px;";
-    const no = document.createElement("button");
-    no.textContent = "Continua senza Drive";
-    no.style.cssText = "width:100%;padding:10px;font-size:14px;border:none;border-radius:10px;background:#333;color:#fff;";
-    function chiudi(val) {
-      try { ov.remove(); } catch (e) {}
-      window.__keyPromise = null;
-      resolve(val);
-    }
-    ok.onclick = function () {
-      const k = (inp.value || "").trim();
-      if (!k) { inp.focus(); return; }
-      try { localStorage.setItem(DRIVE_KEY_STORE, k); } catch (e) {}
-      chiudi(k);
-    };
-    inp.onkeydown = function (ev) { if (ev.key === "Enter") ok.onclick(); };
-    no.onclick = function () { chiudi(""); };
-    box.appendChild(h); box.appendChild(m); box.appendChild(inp); box.appendChild(ok); box.appendChild(no);
-    ov.appendChild(box);
-    document.body.appendChild(ov);
-    setTimeout(function () { try { inp.focus(); } catch (e) {} }, 150);
-  });
-  return window.__keyPromise;
-}
-async function getDriveKey(askIfMissing) {
-  let k = "";
-  try { k = localStorage.getItem(DRIVE_KEY_STORE) || ""; } catch (e) {}
-  if (!k && askIfMissing) k = await askDriveKey("");
-  return k;
-}
-async function driveKeyRifiutata() {
-  try { localStorage.removeItem(DRIVE_KEY_STORE); } catch (e) {}
-  const badge = document.getElementById("saveBadge");
-  if (badge) badge.textContent = "🔒";
-  return await askDriveKey("Chiave non valida. Riprova.");
-}
-function saveDriveKey(val) {
-  try {
-    const v = (val || "").trim();
-    if (v) localStorage.setItem(DRIVE_KEY_STORE, v); else localStorage.removeItem(DRIVE_KEY_STORE);
-  } catch (e) {}
-}
 let __gdriveSyncTimer = null;
 function syncToGoogleDriveDebounced() {
-  const url = (state.cfg && state.cfg.googleScriptUrl || "").trim();
+  const url = getDriveUrl();
   if (!url && !HAS_GAS) return;
   clearTimeout(__gdriveSyncTimer);
   const badge = document.getElementById("saveBadge");
   if (badge) badge.textContent = "☁️⏳";
   __gdriveSyncTimer = setTimeout(async () => {
     try {
-      const key = await getDriveKey(true);
-      if (!key) { if (badge) badge.textContent = "🔒"; return; }
       if (HAS_GAS) {
-        const okSave = await gasCall("saveData", JSON.stringify(state), key);
-        if (okSave === false) { const k2 = await driveKeyRifiutata(); if (k2) syncToGoogleDriveDebounced(); return; }
+        await gasCall("saveData", JSON.stringify(state));
       } else {
         await fetch(url, {
           method: "POST",
           mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "save", key: key, payload: state })
+          body: JSON.stringify({ action: "save", payload: state })
         });
       }
       if (badge) {
@@ -2152,31 +2134,27 @@ function syncToGoogleDriveDebounced() {
 }
 
 async function pullFromGoogleDrive(silent = false) {
-  const url = (state.cfg && state.cfg.googleScriptUrl || "").trim();
+  const url = getDriveUrl();
   if (!url && !HAS_GAS) { if (!silent) alert("Inserisci prima l'URL di Google Apps Script nelle impostazioni."); return; }
   const badge = document.getElementById("saveBadge");
-  const key = await getDriveKey(true);
-  if (!key) { if (badge) badge.textContent = "🔒"; return; }
   if (badge) badge.textContent = "☁️⏳";
   try {
     let data = null;
     if (HAS_GAS) {
-      const txt = await gasCall("loadData", key);
-      if (txt === "ERR_KEY") { const k2 = await driveKeyRifiutata(); if (k2) pullFromGoogleDrive(silent); return; }
+      const txt = await gasCall("loadData");
       data = txt ? JSON.parse(txt) : null;
     } else {
       const sep = url.includes("?") ? "&" : "?";
-      const res = await fetch(`${url}${sep}action=load&key=${encodeURIComponent(key)}&t=${Date.now()}`);
+      const res = await fetch(`${url}${sep}action=load&t=${Date.now()}`);
       data = await res.json();
-      if (data && data.error === "unauthorized") { const k2 = await driveKeyRifiutata(); if (k2) pullFromGoogleDrive(silent); return; }
     }
     const remoteState = data && (data.payload || data);
     if (remoteState && remoteState.db) {
       const keepPlatform = state.cfg.platformMode;
-      const keepUrl = state.cfg.googleScriptUrl;
+      const keepUrl = state.cfg.googleScriptUrl; const keepMode = state.cfg.saveMode;
       state = migrateAndNormalizeState(remoteState);
       state.cfg.platformMode = keepPlatform;
-      state.cfg.googleScriptUrl = keepUrl;
+      state.cfg.googleScriptUrl = keepUrl; state.cfg.saveMode = keepMode;
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       renderWorkout(); renderCharts(); renderBody(); renderSettings();
       if (badge) {
@@ -2228,7 +2206,7 @@ function saveState() {
     badge.classList.remove("flash");
   }, 1400);
 
-  if (HAS_GAS || (state.cfg && state.cfg.platformMode === "web" && state.cfg.googleScriptUrl)) {
+  if (HAS_GAS || (state.cfg && state.cfg.platformMode === "web" && getDriveUrl())) {
     syncToGoogleDriveDebounced();
   }
 }
@@ -2395,11 +2373,13 @@ function toggleSessionTimer() {
 
 const BG_PRESETS = {
   nero: ["#0D0F14","#161A23","#1E2430","#2A3140"],
-  blu: ["#0B1220","#121C30","#1A2742","#26385C"],
-  viola: ["#130E1F","#1C1530","#271E42","#3A2D5C"],
-  verde: ["#0A1510","#111F18","#192C22","#274236"],
-  grigio: ["#1A1B1E","#232427","#2D2F33","#40434A"],
-  rosso: ["#180D0F","#221317","#2E1B20","#472A32"]
+  blu: ["#0E2250","#163270","#1F46A0","#2E63D6"],
+  viola: ["#26124F","#3A1C7A","#522AA8","#7440E0"],
+  verde: ["#0B3322","#115236","#187A52","#22B070"],
+  rosso: ["#3F1020","#611730","#8E2147","#CC3262"],
+  arancio: ["#3F1D08","#62300E","#924A16","#D8701F"],
+  teal: ["#06323A","#0A4C58","#106E7F","#1AA3BA"],
+  grigio: ["#23252B","#2F323A","#3E424D","#5A5F6E"]
 };
 function applyBackground() {
   const r = document.documentElement.style;
@@ -2849,7 +2829,7 @@ function computeProgressionBadge(ex, entry) {
   }
 
   // Considera sia il carico attualmente selezionato sia il massimo già toccato nelle serie spuntate oggi
-  let peakRawToday = Number(ex.peso) || 0;
+  let peakRawToday = 0;
   if (Array.isArray(entry.doneSets) && Array.isArray(entry.weights)) {
     entry.doneSets.forEach((d, i) => {
       if (d && entry.weights[i] !== undefined) {
@@ -2892,6 +2872,155 @@ function computeProgressionBadge(ex, entry) {
   return `<span class="prog-badge prog-eq">Ultima: ${prevWeightStr}${prevDetailStr}</span>`;
 }
 
+// ================= MUSCOLI =================
+const MUS_LBL={chest:"Petto",delt_ant:"Spalle ant.",delt_side:"Spalle lat.",delt_rear:"Spalle post.",biceps:"Bicipiti",triceps:"Tricipiti",forearms:"Avambracci",abs:"Addominali",obliques:"Obliqui",traps:"Trapezi",lats:"Dorsali",upper_back:"Alta schiena",lower_back:"Lombari",glutes:"Glutei",quads:"Quadricipiti",hamstrings:"Femorali",calves:"Polpacci",adductors:"Adduttori",abductors:"Abduttori"};
+const MUS_RULES=[
+[/(pec|chest).*(rear|reverse|posterior)|(rear|reverse).*(pec)/,["chest","delt_rear"],["upper_back","triceps"]],
+[/reverse fly|rear delt|rear fly|posterior|face pull|alzate post/,["delt_rear","upper_back"],["traps","triceps"]],
+[/upper back|alta schiena|retrazione/,["upper_back","traps"],["lats","delt_rear","biceps"]],
+[/shrug|scrollat/,["traps"],["forearms"]],
+[/assist.*(chin|dip)|(chin|dip).*assist/,["lats","chest","triceps","biceps"],["upper_back","delt_ant"]],
+[/(bicip|bicep).*(tricip|tricep)|(tricip|tricep).*(bicip|bicep)/,["biceps","triceps"],["forearms"]],
+[/tricip|tricep|pushdown|push down|french|skull|arm extension|kickback/,["triceps"],["delt_ant"]],
+[/^(?!.*(curl|crunch|row|rematore|sit)).*(incline|inclinat)/,["chest","delt_ant"],["triceps"]],
+[/decline|declinat/,["chest"],["triceps","delt_ant"]],
+[/shoulder press|military|overhead press|arnold|lento avanti|delt(s|oid)? press|spalle.*(press|macchina)/,["delt_ant","delt_side"],["triceps","traps"]],
+[/lateral raise|alzate lat|deltoid raise|deltoid fly|total delts|side raise|delts? machine/,["delt_side"],["delt_ant","traps"]],
+[/front raise|alzate front/,["delt_ant"],["delt_side"]],
+[/(^|\W)dips?(\W|$)|parallele/,["triceps","chest"],["delt_ant"]],
+[/pull ?over/,["lats"],["chest","triceps"]],
+[/lat ?machine|pull ?down|lat pull|trazion|pull.?up|chin.?up|vertical traction|(^|\W)lat(\W|$)/,["lats"],["biceps","upper_back","forearms"]],
+[/leg extension.*leg curl|leg curl.*leg extension/,["quads","hamstrings"],["calves"]],
+[/leg curl|nordic|femoral|prone curl/,["hamstrings"],["calves","glutes"]],
+[/leg extension|quadricip/,["quads"],[]],
+[/curl|bicip|bicep|scott|preacher|zottman/,["biceps"],["forearms"]],
+[/rotary torso|oblique|twist|russian|rotazione/,["obliques"],["abs"]],
+[/crunch|abdominal|addominal|(^|\W)abs?(\W|$)|sit.?up|plank|leg raise|ab machine/,["abs"],["obliques"]],
+[/romanian|rumeno|good morning|rdl/,["hamstrings","glutes"],["lower_back"]],
+[/deadlift|stacco/,["lower_back","glutes","hamstrings"],["quads","traps","forearms","lats"]],
+[/back extension|lower back|lombari|hyperextension|iperestensioni/,["lower_back"],["glutes","hamstrings"]],
+[/row|rematore|pulley|t-?bar|d\.y\./,["upper_back","lats"],["biceps","delt_rear","forearms"]],
+[/multi.?hip|rotary hip/,["glutes","abductors","adductors"],["hamstrings"]],
+[/(abduct|outer).*(adduct|inner)|(adduct|inner).*(abduct|outer)/,["abductors","adductors"],["glutes"]],
+[/abduct|outer thigh/,["abductors","glutes"],[]],
+[/adduct|inner thigh/,["adductors"],[]],
+[/glute|glutei|hip thrust|donkey|rear kick|reverse hyper/,["glutes"],["hamstrings"]],
+[/leg press|pressa/,["quads","glutes"],["hamstrings","adductors","calves"]],
+[/squat|hack|pendulum|belt|smith|multipower|lunge|affond/,["quads","glutes"],["hamstrings","adductors","lower_back"]],
+[/calf|calves|polpacc/,["calves"],[]],
+[/gripper|forearm|avambracc/,["forearms"],["biceps"]],
+[/fly|croci|pec deck|pectoral|butterfly|cross.?over|aperture/,["chest"],["delt_ant"]],
+[/chest|petto|bench|panca|distension|multi.?press|wide chest|push.?up|flession|press/,["chest","delt_ant"],["triceps"]]
+];
+function musNorm(n){return String(n||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ");}
+const MUS_TPL=[["Rematore / Pulley","upper_back,lats","biceps,delt_rear,forearms"],["Lat machine / Trazioni","lats","biceps,upper_back,forearms"],["Pullover","lats","chest,triceps"],["Spinte petto (chest press / panca)","chest,delt_ant","triceps"],["Spinte inclinate","chest,delt_ant","triceps"],["Croci / Pec fly","chest","delt_ant"],["Croci inverse / Rear delt","delt_rear,upper_back","traps,triceps"],["Shoulder press","delt_ant,delt_side","triceps,traps"],["Alzate laterali","delt_side","delt_ant,traps"],["Alzate frontali","delt_ant","delt_side"],["Face pull","delt_rear,upper_back","traps,biceps"],["Curl bicipiti","biceps","forearms"],["Tricipiti (pushdown / estensioni)","triceps","delt_ant"],["Dip","triceps,chest","delt_ant"],["Shrug","traps","forearms"],["Lombari / Back extension","lower_back","glutes,hamstrings"],["Stacco","lower_back,glutes,hamstrings","quads,traps,forearms,lats"],["Leg press / Squat","quads,glutes","hamstrings,adductors,calves"],["Leg extension","quads",""],["Leg curl","hamstrings","calves,glutes"],["Glutei (hip thrust / glute press)","glutes","hamstrings"],["Abduttori","abductors,glutes",""],["Adduttori","adductors",""],["Polpacci","calves",""],["Addominali / Crunch","abs","obliques"],["Obliqui / Rotazioni","obliques","abs"],["Avambracci","forearms","biceps"]];
+const MUS_AL=["row pulley low row high row seated row t-bar vertical row rematore cavo","lat machine pulldown lat pulldown trazioni pull up chin up vertical traction","pullover pull over","chest press panca piana bench press distensioni multi press wide chest push up flessioni","incline press panca inclinata super incline","pec fly pec deck croci butterfly cable crossover croci ai cavi","reverse fly rear delt rear deltoid alzate posteriori croci inverse","shoulder press military press lento avanti overhead press arnold","lateral raise alzate laterali deltoid raise deltoid fly","front raise alzate frontali","face pull","curl bicipiti biceps curl arm curl scott preacher curl al cavo","tricipiti triceps pushdown french press arm extension kickback estensioni al cavo","dip parallele seated dip assisted dip","shrug scrollate","back extension lombari hyperextension lower back","stacco deadlift romanian","leg press pressa squat hack squat belt squat pendulum smith multipower lunge affondi","leg extension quadricipiti","leg curl femorali seated leg curl prone","glute glutei hip thrust glute press kickback","abduttori abductor outer thigh","adduttori adductor inner thigh","calf polpacci calf raise standing calf","crunch addominali abdominal total abdominal sit up plank leg raise","rotary torso obliqui twist rotazione","gripper avambracci forearm"];
+
+MUS_TPL.push(["Pec fly + Rear delt (macchina doppia)","chest,delt_rear","upper_back,triceps"],["Leg extension + Leg curl (doppia)","quads,hamstrings","calves"],["Abduttori + Adduttori (doppia)","abductors,adductors","glutes"],["Bicipiti + Tricipiti (doppia)","biceps,triceps","forearms"],["Lat pulldown + Vertical row (doppia)","lats,upper_back","biceps,delt_rear,forearms"],["Leg press + Calf raise (doppia)","quads,glutes","hamstrings,adductors,calves"],["Multi hip","glutes,abductors,adductors","hamstrings"],["Dip / Trazioni assistite","lats,chest,triceps,biceps","upper_back,delt_ant"],["Collo (4-way neck)","traps","upper_back"],["Petto + schiena (chest/back)","chest,upper_back","lats,delt_ant,triceps,biceps"],["Alta schiena (upper back)","upper_back,traps","lats,delt_rear,biceps"]);
+MUS_AL.push("pec fly rear delt dual pectoral reverse fly","dual leg extension leg curl","dual abductor adductor inner outer thigh abduction adduction","dual biceps triceps curl","dual lat pulldown vertical row","dual leg press calf raise","multi hip hip flexion","assist dip chin chin dip weight assist","four way neck 4-way neck collo","chest back iso-lateral chest/back","upper back");
+const MUS_CAT=[];
+("Hammer Strength|Iso-Lateral Bench Press:3;Iso-Lateral Horizontal Bench Press:3;Iso-Lateral Incline Press:4;Iso-Lateral Super Incline Press:4;Iso-Lateral Wide Chest:3;Iso-Lateral Decline Chest Press:3;Iso-Lateral Shoulder Press:7;Iso-Lateral Chest/Back:36;Iso-Lateral Front Lat Pulldown:1;Iso-Lateral Wide Pulldown:1;Iso-Lateral High Row:0;Iso-Lateral Row:0;Iso-Lateral D.Y. Row:0;Iso-Lateral Low Row:0;Iso-Lateral T-Bar Row:0;T-Bar Row:0;Seated/Standing Shrug:14;Plate Loaded Seated Dip:13;Plate Loaded Lateral Raise:8;Plate Loaded Seated Biceps:11;Plate Loaded Pullover:2;4-Way Neck:35;Plate Loaded Gripper:26;Plate Loaded Linear Leg Press:17;Plate Loaded Hack Squat:17;Plate Loaded Seated Calf Raise:23;Super Horizontal Calf:23;Plate Loaded V-Squat:17;Reverse V-Squat:17;Pendulum-X Squat:17;Super Squat Press:17;Plate Loaded Belt Squat:17;Vertical Smith Machine:17;Multi-Squat:17;Squat Lunge:17;Squat/High Pull:17;Plate Loaded Glute Drive:20;Glute Ham/Reverse Hyper:20;Assisted Nordic Ham:19;Iso-Lateral Kneeling Leg Curl:19;Iso-Lateral Leg Curl:19;Plate Loaded Seated Leg Curl:19;Iso-Lateral Leg Extension:18;Plate Loaded Leg Extension:18;Abdominal/Oblique Crunch:24;Combo Twist:25;Super Fly:5|Hammer Strength Select|Assist Dip Chin:34;Lateral Raise:8;Lat Pulldown:1;Fixed Pulldown:1;Seated Row:0;Chest Press:3;Biceps Curl:11;Horizontal Calf:23;Standing Calf:23;Leg Curl:19;Seated Leg Curl:19;Leg Extension:18;Hip Abduction:21;Hip Adduction:22;Shoulder Press:7;Hip and Glute:20;Seated Leg Press:17;Back Extension:15;Abdominal Crunch:24;Pectoral Fly/Rear Deltoid:27;Triceps Extension:12|Hammer Strength MTS|Iso-Lateral Shoulder Press:7;Iso-Lateral Incline Press:4;Iso-Lateral Chest Press:3;Iso-Lateral Decline Press:3;Iso-Lateral Row:0;Iso-Lateral High Row:0;Iso-Lateral Front Pulldown:1;Iso-Lateral Biceps Curl:11;Iso-Lateral Kneeling Leg Curl:19;Iso-Lateral Leg Extension:18;Abdominal Crunch:24;Iso-Lateral Triceps Extension:12|Technogym Selection|Chest Press:3;Pectoral:5;Shoulder Press:7;Delts Machine:8;Reverse Fly:6;Dual Pectoral/Reverse Fly:27;Lat Machine:1;Pulldown:1;Vertical Traction:1;Low Row:0;Pulley:0;Upper Back:37;Lower Back:15;Arm Curl:11;Arm Extension:12;Chin Dip:34;Abdominal Crunch:24;Total Abdominal:24;Rotary Torso:25;Leg Press:17;Leg Extension:18;Leg Curl:19;Prone Leg Curl:19;Seated Leg Curl:19;Dual Leg Curl/Extension:28;Abductor:21;Adductor:22;Dual Abductor/Adductor:29;Multi Hip:33;Glute Press:20;Hip Thrust:20;Standing Calf:23|Technogym Pure/Artis|Artis Chest Press:3;Artis Leg Press:17;Pure Strength Pullover:2;Wide Chest Press:3;Wide Pulldown:1;Rear Kick:20;Hack Squat:17;Standing Leg Curl:19;Seated Dip:13;Calf Machine:23;Multipower:17;GHD:15|Nautilus Instinct|Dual Leg Press/Calf Raise:32;Leg Curl:19;Dual Leg Extension/Leg Curl:28;Dual Inner/Outer Thigh:29;Glute Press:20;Chest Press:3;Dual Multi-Press:3;Lat Pull Down:1;Dual Lat Pull Down/Vertical Row:31;Vertical Row:0;Rotary Torso:25;Dual Biceps Curl/Triceps Extension:30;Biceps Curl:11;Triceps Extension:12;Dual Pectoral Fly/Rear Deltoid:27;Shoulder Press:7|Nautilus Inspiration|Abdominal Crunch:24;Back Extension:15;Chest Press:3;Deltoid Raise:8;Pec Fly/Rear Deltoid:27;Biceps Curl:11;Vertical Row:0;Lat Pull Down:1;Shoulder Press:7;Bilateral Arm Curl:11;Abduction/Adduction:29;Tricep Dip:13;Glute Press:20;Rotary Torso:25;Triceps Extension:12;Leg Press:17;Leg Extension:18;Pull Over:2;Leg Curl:19;Seated Leg Curl:19|Nautilus Impact|Abdominal:24;Low Back:15;Dip Machine:13;Triceps Extension:12;Incline Press:4;Deltoid Fly:8;Fixed Lat Pull Down:1;Lat Pull Down:1;Vertical Row:0;Low Row:0;Chest Press:3;Shoulder Press:7;Deltoid Raise:8;Biceps Curl:11;Leg Extension:18;Leg Curl:19;Kneeling Leg Curl:19;Seated Leg Curl:19;Standing Calf:23;Abductor:21;Adductor:22;Chin Dip Assist:34;Seated Leg Press:17|Nautilus One|Rotary Torso:25;Four-Way Neck:35;Triceps Press:12;Lat Pulldown:1;Row:0;Mid Row:0;Chest Press:3;Shoulder Press:7;Biceps Curl:11;Leg Press:17;Hip Abduction/Adduction:29;Seated Leg Curl:19;Leg Extension:18;Lateral Raise:8;Pec Fly:5|Impulse IF93/IT95|Chest Press:3;Lat Pulldown:1;Arm Curl:11;Pectoral:5;Leg Extension:18;Seated Leg Curl:19;Leg Press:17;Shoulder Press:7;Abdominal Machine:24;Seated Dip:13;Pec Fly/Rear Delt:27;Leg Curl/Leg Extension:28;Lateral Raise:8;Arm Extension:12;Prone Leg Curl:19;Back Extension:15;Outer Thigh:21;Ab Machine:24|Impulse IFP/ExoForm|Standing Chest Fly:5;Lat Pulldown:1;Seated Row:0;T-Bar Row:0;Bicep Curl:11;Prone Leg Curl:19;Seated Leg Extension:18;Vertical Leg Press:17;Belt Squat:17;Vertical Hip Thrust:20;Leg Press:17;Pec Fly/Rear Delt:27").split("|").forEach((v,i,a)=>{if(i%2)return;a[i+1].split(";").forEach(it=>{const k=it.lastIndexOf(":");MUS_CAT.push([v,it.slice(0,k),Number(it.slice(k+1))]);});});
+MUS_CAT.push(["Generico","T-Bar Row (a dischi)",0],["Generico","T-Bar Row appoggiato al petto",0],["Generico","Vertical Row",0],["Generico","Leg Extension con dischi aggiuntivi",18]);
+const musSp=t=>t?t.split(","):[];
+function filterMusTpl(exIdx){
+  const q=musNorm((document.getElementById("musSearch")||{}).value||"").split(" ").filter(Boolean);
+  const box=document.getElementById("musTplList");if(!box)return;
+  const mus=i=>musSp(MUS_TPL[i][1]).map(m=>MUS_LBL[m]).join(", ");
+  const row=(fn,tit,sub)=>`<div onclick="${fn}" style="padding:7px 8px;border-bottom:1px solid var(--border);cursor:pointer"><div style="font-size:13px;font-weight:700">${tit}</div><div style="font-size:11px;color:var(--muted)">${sub}</div></div>`;
+  const cats=q.length?MUS_CAT.map((c,i)=>({c,i,h:musNorm(c[0]+" "+c[1]+" "+MUS_TPL[c[2]][0])})).filter(r=>q.every(w=>r.h.includes(w))).slice(0,40):[];
+  const tpls=MUS_TPL.map((t,i)=>({t,i,h:musNorm(t[0]+" "+(MUS_AL[i]||"")+" "+mus(i))})).filter(r=>q.every(w=>r.h.includes(w)));
+  let html="";
+  if(cats.length)html+=`<div style="padding:5px 8px;font-size:11px;font-weight:700;color:var(--muted)">MACCHINE (Technogym, Hammer Strength, Nautilus, Impulse)</div>`+cats.map(r=>row(`assocCat(${exIdx},${r.i})`,r.c[1],r.c[0]+" · "+mus(r.c[2]))).join("");
+  if(tpls.length)html+=`<div style="padding:5px 8px;font-size:11px;font-weight:700;color:var(--muted)">MOVIMENTI</div>`+tpls.map(r=>row(`assocExMuscle(${exIdx},'${r.i}')`,r.t[0],mus(r.i))).join("");
+  box.innerHTML=html||`<div style="padding:8px;font-size:12px;color:var(--muted)">Nessun risultato.</div>`;
+}
+function getExMuscles(ex){
+  if(!ex||ex.tipo==="cardio"||ex.placeholder)return null;
+  if(ex.muscoli&&(ex.muscoli.p||ex.muscoli.s))return {p:ex.muscoli.p||[],s:ex.muscoli.s||[],manual:true,why:ex.muscoli.tpl?"associato da te a «"+ex.muscoli.tpl+"»":"scelto da te"};
+  const n=musNorm(ex.nome);
+  const mm=((state&&state.db&&state.db.muscleMap)||{})[n];
+  if(mm!==undefined&&MUS_TPL[mm])return {p:musSp(MUS_TPL[mm][1]),s:musSp(MUS_TPL[mm][2]),manual:true,why:"associato da te a «"+MUS_TPL[mm][0]+"» (per tutti gli esercizi con questo nome)"};
+  let best=null;
+  for(const c of MUS_CAT){const cn=musNorm(c[1]);if(n.includes(cn)&&(cn.length>=14||n.includes(musNorm(c[0].split(" ")[0])))&&(!best||cn.length>musNorm(best[1]).length))best=c;}
+  if(best&&MUS_TPL[best[2]])return {p:musSp(MUS_TPL[best[2]][1]),s:musSp(MUS_TPL[best[2]][2]),manual:false,why:"dal modello «"+best[1]+"» ("+best[0]+")"};
+  for(const r of MUS_RULES){const m=r[0].exec(n);if(m)return {p:r[1],s:r[2],manual:false,why:"dalla parola «"+m[0].trim()+"» nel nome"};}
+  return null;
+}
+function assocCat(exIdx,ci){const c=MUS_CAT[ci];if(c)assocExMuscle(exIdx,String(c[2]),c[0]+" "+c[1]);}
+function assocExMuscle(exIdx,v,lbl){
+  if(v==="")return;
+  const ex=getActiveSchedaObj().giorni[activeDay][exIdx];const t=MUS_TPL[Number(v)];if(!t)return;
+  if(document.getElementById("musAll")?.checked){state.db.muscleMap=state.db.muscleMap||{};state.db.muscleMap[musNorm(ex.nome)]=Number(v);delete ex.muscoli;}
+  else{ex.muscoli={p:musSp(t[1]),s:musSp(t[2]),tpl:lbl||t[0]};}
+  saveState();renderExMuscleBox(exIdx);renderWorkout();
+}
+const E_=(x,y,a,b)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}"/>`,R_=(x,y,w,h,r)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`,P_=pts=>`<polygon points="${pts}"/>`;
+const MUS_SH={
+traps:{f:[P_("42,28 58,28 67,36 33,36")],b:[P_("50,27 35,37 50,60 65,37")]},
+chest:{f:[E_(41,46,10,8),E_(59,46,10,8)]},
+lats:{b:[P_("33,46 44,52 46,84 36,80"),P_("67,46 56,52 54,84 64,80")]},
+upper_back:{b:[E_(50,48,10,8)]},
+lower_back:{b:[E_(50,88,10,8)]},
+delt_ant:{f:[E_(27,39,6,6.5),E_(73,39,6,6.5)]},
+delt_rear:{b:[E_(27,39,6,6.5),E_(73,39,6,6.5)]},
+delt_side:{f:[E_(21,42,4,7),E_(79,42,4,7)],b:[E_(21,42,4,7),E_(79,42,4,7)]},
+biceps:{f:[E_(22,56,5,9),E_(78,56,5,9)]},
+triceps:{b:[E_(22,56,5,9),E_(78,56,5,9)]},
+forearms:{f:[E_(19,85,4.5,14),E_(81,85,4.5,14)],b:[E_(19,85,4.5,14),E_(81,85,4.5,14)]},
+abs:{f:[R_(43,58,14,34,4)]},
+obliques:{f:[E_(36,76,5,12),E_(64,76,5,12)]},
+glutes:{b:[E_(41,106,9,8),E_(59,106,9,8)]},
+abductors:{f:[E_(30,110,4,7),E_(70,110,4,7)],b:[E_(30,110,4,7),E_(70,110,4,7)]},
+quads:{f:[E_(39,132,8,22),E_(61,132,8,22)]},
+adductors:{f:[E_(46,128,3.5,14),E_(54,128,3.5,14)]},
+hamstrings:{b:[E_(39,136,8,20),E_(61,136,8,20)]},
+calves:{f:[E_(39,178,5,14),E_(61,178,5,14)],b:[E_(39,178,6,15),E_(61,178,6,15)]}
+};
+function musOne(view,op){
+  const sil=`<g fill="var(--card2)" stroke="var(--border)" stroke-width="1"><circle cx="50" cy="14" r="10"/>${R_(46,22,8,9,3)}<path d="M31 31Q50 26 69 31L71 44L69 96Q50 104 31 96L29 44Z"/>${R_(15,33,13,36,6.5)}${R_(72,33,13,36,6.5)}${R_(13,68,12,38,6)}${R_(75,68,12,38,6)}${R_(31,94,38,18,7)}${R_(30,108,19,52,9)}${R_(51,108,19,52,9)}${R_(32,158,14,46,7)}${R_(54,158,14,46,7)}</g>`;
+  let m="";
+  for(const id in MUS_SH){const sh=MUS_SH[id][view];if(!sh)continue;const o=op[id]||0;
+    m+=`<g fill="${o?"var(--accent)":"var(--border)"}" fill-opacity="${o?o:0.3}">${sh.join("")}</g>`;}
+  return `<svg viewBox="0 0 100 210" xmlns="http://www.w3.org/2000/svg">${sil}${m}</svg>`;
+}
+function musFigs(op,mini){return mini?`<div style="display:flex;gap:2px">${musOne("f",op)}${musOne("b",op)}</div>`:`<div class="mus-figs">${musOne("f",op)}${musOne("b",op)}</div>`;}
+function musOpExercise(mu){const op={};if(!mu)return op;mu.s.forEach(i=>op[i]=0.45);mu.p.forEach(i=>op[i]=0.95);return op;}
+let musScope="day",musOpen=false;
+function musCollect(list){
+  const sc={},dir={},ind={};
+  (list||[]).forEach(ex=>{const mu=getExMuscles(ex);if(!mu)return;const n=Number(ex.serie)||3;
+    mu.p.forEach(i=>{sc[i]=(sc[i]||0)+n;dir[i]=(dir[i]||0)+n;});
+    mu.s.forEach(i=>{sc[i]=(sc[i]||0)+n*0.4;ind[i]=(ind[i]||0)+n;});});
+  return {sc,dir,ind};
+}
+function renderMuscleCard(){
+  const box=document.getElementById("muscleCard");if(!box)return;
+  const sch=getActiveSchedaObj(),g=sch.giorni||{};
+  const list=musScope==="all"?Object.keys(g).reduce((a,k)=>a.concat(g[k]||[]),[]):(g[activeDay]||[]);
+  const {sc,dir,ind}=musCollect(list);
+  const max=Math.max(0,...Object.values(sc));
+  const op={};Object.keys(sc).forEach(i=>op[i]=0.3+0.7*sc[i]/max);
+  const ids=Object.keys(sc).sort((a,b)=>sc[b]-sc[a]);
+  const chips=ids.map(i=>`<span class="mus-chip ${dir[i]?"p":"s"}">${MUS_LBL[i]} ${dir[i]?dir[i]:"+"+ind[i]}</span>`).join("");
+  box.innerHTML=`<div class="mus-card"><div class="mus-head" onclick="musOpen=!musOpen;renderMuscleCard()"><span>💪 Muscoli allenati</span><span>${musOpen?"▾":"▸"}</span></div>`+(musOpen?
+   `<div class="mus-pills"><div class="mus-pill ${musScope==="day"?"on":""}" onclick="musScope='day';renderMuscleCard()">Questo giorno</div><div class="mus-pill ${musScope==="all"?"on":""}" onclick="musScope='all';renderMuscleCard()">Tutta la scheda</div></div>${ids.length?musFigs(op):`<p style="font-size:12px;color:var(--muted)">Nessun esercizio riconosciuto: tocca un esercizio e scegli i muscoli.</p>`}<div class="mus-chips">${chips}</div><div style="font-size:10px;color:var(--muted);margin-top:6px">Numero = serie dirette; +N = serie indirette. Fronte a sinistra, retro a destra.</div>`:"")+`</div>`;
+}
+function exMiniHtml(ex,idx){const mu=getExMuscles(ex);if(!mu)return "";return `<div class="ex-mini" onclick="openExDetail(${idx})">${musFigs(musOpExercise(mu),true)}</div>`;}
+function renderExMuscleBox(exIdx){
+  const el=document.getElementById("exMuscleBox");if(!el)return;
+  const ex=getActiveSchedaObj().giorni[activeDay][exIdx];const mu=getExMuscles(ex)||{p:[],s:[],manual:false,why:""};
+  const chips=Object.keys(MUS_LBL).map(i=>`<span class="mus-chip ${mu.p.includes(i)?"p":mu.s.includes(i)?"s":""}" style="cursor:pointer" onclick="cycleExMuscle(${exIdx},'${i}')">${MUS_LBL[i]}</span>`).join("");
+  el.innerHTML=`<label>💪 Muscoli allenati</label><div style="font-size:12px;color:var(--muted);margin-bottom:6px">${mu.why?"Riconosciuti "+mu.why:"Nome non riconosciuto: associalo qui sotto."}</div>${musFigs(musOpExercise(mu))}<input id="musSearch" type="search" placeholder="🔗 Associa: cerca macchina o movimento (es. Instinct, Iso-Lateral, Selection)" oninput="filterMusTpl(${exIdx})" style="width:100%;margin-top:8px"><div id="musTplList" style="max-height:170px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;margin-top:4px"></div><label class="flag-check-row" style="margin:6px 0"><input type="checkbox" id="musAll" checked><div><span class="flag-txt">Per tutti gli esercizi con questo nome</span></div></label><div class="mus-chips">${chips}</div><div style="font-size:10px;color:var(--muted);margin:6px 0">Tocca un muscolo: principale → secondario → nessuno.</div>${mu.manual?`<button class="btn-sm" onclick="resetExMuscles(${exIdx})">↺ Torna al riconoscimento automatico</button>`:""}`;
+  filterMusTpl(exIdx);
+}
+function cycleExMuscle(exIdx,id){
+  const ex=getActiveSchedaObj().giorni[activeDay][exIdx];const mu=getExMuscles(ex)||{p:[],s:[]};
+  let p=mu.p.slice(),s=mu.s.slice();
+  if(p.includes(id)){p=p.filter(x=>x!==id);s.push(id);}else if(s.includes(id)){s=s.filter(x=>x!==id);}else{p.push(id);}
+  ex.muscoli={p,s};saveState();renderExMuscleBox(exIdx);renderWorkout();
+}
+function resetExMuscles(exIdx){const ex=getActiveSchedaObj().giorni[activeDay][exIdx];delete ex.muscoli;if(state.db.muscleMap)delete state.db.muscleMap[musNorm(ex.nome)];saveState();renderExMuscleBox(exIdx);renderWorkout();}
+
 function renderWorkout() {
   try { purgePlaceholderLogs(); } catch (e) {}
   const scheda = getActiveSchedaObj();
@@ -2902,6 +3031,7 @@ function renderWorkout() {
 
   ensureSessionInterval();
   document.getElementById("activeSchedaLabel").textContent = state.db.schedaAttiva;
+  try { renderMuscleCard(); } catch (e) {}
 
   const pillsEl = document.getElementById("dayPills");
   pillsEl.innerHTML = giorni.map(g => {
@@ -3102,6 +3232,7 @@ function renderWorkout() {
             ${badgeHtml}
           </div>
         </div>
+        ${exMiniHtml(ex, baseIdx)}
         ${reorderControls}
       </div>
 
@@ -3743,7 +3874,7 @@ function handleSetTap(exIdx, setIdx) {
 
     startSessionTimerIfNeeded();
     hapticTick(18);
-    checkNewRecord(ex);
+    checkNewRecord(ex, entry.weights[setIdx]);
     handlePostSetTimerAndFeedback(exIdx, linkedIndices);
   } else {
     upsertTodayLog(ex, entry);
@@ -3792,14 +3923,11 @@ function addExtraSetToday(exIdx) {
     ? entry.weights[entry.weights.length - 1]
     : (Number(ex.peso) || 0);
   const lastReps = entry.reps.length ? entry.reps[entry.reps.length - 1] : (ex.rep || 8);
-  entry.doneSets.push(true);
+  entry.doneSets.push(false);
   entry.reps.push(Number(lastReps) || 8);
   if (!Array.isArray(entry.weights)) entry.weights = Array(entry.doneSets.length - 1).fill(Number(ex.peso) || 0);
   entry.weights.push(lastW);
   upsertTodayLog(ex, entry);
-
-  startSessionTimerIfNeeded();
-  startRestTimer(ex.recupero, `${ex.nome} (Serie Extra)`);
 
   saveState();
   renderWorkout();
@@ -3947,6 +4075,8 @@ function confirmSingleRep() {
     });
 
     startSessionTimerIfNeeded();
+    hapticTick(18);
+    checkNewRecord(ex, entry.weights[sIdx]);
     handlePostSetTimerAndFeedback(editingRepTarget.exIdx, linkedIndices);
   } else {
     upsertTodayLog(ex, entry);
@@ -4050,6 +4180,7 @@ function openExDetail(exIdx) {
       <option value="">📚 Scegli tra gli esercizi già usati…</option>
       ${getAllKnownExerciseNames().filter(n => !isPlaceholderExName(n) && n !== ex.nome).map(n => `<option value="${n.replace(/"/g, "&quot;")}">${n}</option>`).join("")}
     </select>
+    ${ex.tipo !== "cardio" ? '<div id="exMuscleBox"></div>' : ""}
     <label>Setup fisso macchina / Note tecniche (sempre visibile)</label>
     <textarea id="editSetup" rows="2" style="width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:10px; font-size:14px; margin-bottom:10px; font-family:inherit; resize:vertical;" placeholder="es. Sellino buco 3, fermo 2s">${(ex.setup || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</textarea>
     ${specificFields}
@@ -4062,7 +4193,7 @@ function openExDetail(exIdx) {
     <h4 style="margin:16px 0 8px; color:var(--accent); font-size:14px;">📜 Ultime sedute (Picco Max & Serie)</h4>
     ${histHtml}
   `;
-  if (ex.tipo !== "cardio") updateEditExPerSideHint();
+  if (ex.tipo !== "cardio") { updateEditExPerSideHint(); renderExMuscleBox(exIdx); }
   document.getElementById("exModal").classList.add("open");
 }
 
@@ -4154,12 +4285,29 @@ function saveExDetail(exIdx) {
     const k = getSessionKey(activeDay, ex.nome);
     const prevEnt = state.oggi.sessione[k];
     const defaultRepNum = isMaxChecked ? 8 : parsedReps;
-    if (!prevEnt || !Array.isArray(prevEnt.doneSets) || prevEnt.doneSets.length !== newSets) {
+    if (!prevEnt || !Array.isArray(prevEnt.doneSets)) {
       state.oggi.sessione[k] = {
         doneSets: Array(newSets).fill(false),
         reps: Array(newSets).fill(defaultRepNum),
         weights: Array(newSets).fill(ex.peso)
       };
+    } else if (prevEnt.doneSets.length !== newSets) {
+      const oldLen = prevEnt.doneSets.length;
+      if (!Array.isArray(prevEnt.weights)) prevEnt.weights = Array(oldLen).fill(ex.peso);
+      if (newSets > oldLen) {
+        for (let q = oldLen; q < newSets; q++) {
+          prevEnt.doneSets.push(false);
+          prevEnt.reps.push(defaultRepNum);
+          prevEnt.weights.push(ex.peso);
+        }
+      } else {
+        prevEnt.doneSets.length = newSets;
+        prevEnt.reps.length = newSets;
+        prevEnt.weights.length = newSets;
+        if (prevEnt.drops) Object.keys(prevEnt.drops).forEach(i => { if (Number(i) >= newSets) delete prevEnt.drops[i]; });
+      }
+      prevEnt.weights = prevEnt.weights.map((w, i) => !prevEnt.doneSets[i] ? ex.peso : w);
+      upsertTodayLog(ex, prevEnt);
     } else {
       prevEnt.weights = prevEnt.weights.map((w, i) => !prevEnt.doneSets[i] ? ex.peso : w);
       upsertTodayLog(ex, prevEnt);
@@ -4883,8 +5031,8 @@ function renderSettings() {
   if (webBox) webBox.style.display = plat === "web" ? "block" : "none";
   const urlInp = document.getElementById("googleScriptUrlInput");
   if (urlInp) urlInp.value = state.cfg.googleScriptUrl || "";
-  const keyInp = document.getElementById("driveKeyInput");
-  if (keyInp) { try { keyInp.value = localStorage.getItem(DRIVE_KEY_STORE) || ""; } catch (e) {} }
+  const smSel = document.getElementById("saveModeSelect");
+  if (smSel) smSel.value = state.cfg.saveMode === "drive" ? "drive" : "device";
 
   const mode = state.cfg.timerMode || (isScriptableActive() ? "ios_notif" : "web");
   ["ios_notif", "wakelock", "web"].forEach(m => {
@@ -4999,6 +5147,14 @@ function setPlatformMode(plat) {
   renderSettings();
 }
 
+function getDriveUrl() {
+  return ""; // versione solo telefono: nessuna sincronizzazione con Google Drive
+}
+function saveSaveMode(val) {
+  state.cfg.saveMode = val === "drive" ? "drive" : "device";
+  saveState();
+  showToast(state.cfg.saveMode === "drive" ? "☁️ Salvataggio su Google Drive attivo" : "📱 Salvataggio solo sul dispositivo");
+}
 function saveGoogleScriptUrl(val) {
   state.cfg.googleScriptUrl = (val || "").trim();
   saveState();
@@ -6139,6 +6295,10 @@ function buildStandaloneReportDocument() {
   }
   .pin-shake { animation: pinShake 0.32s ease; }
 
+  .pr-fullscreen{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;animation:prFull 1.25s ease-out forwards}
+  .pr-sym{font-size:130px;line-height:1;filter:drop-shadow(0 6px 24px rgba(0,0,0,.5))}
+  .pr-txt{font-size:26px;font-weight:800;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.7);margin-top:8px}
+  @keyframes prFull{0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:scale(1.15)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.2)}}
 </style>
   </head><body>
   <div class="no-print" style="background:#F1F5F9; border:1px solid #CBD5E1; border-radius:10px; padding:10px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;">
@@ -6285,16 +6445,31 @@ function launchConfetti(count) {
   })(t0);
 }
 const prShown = new Set();
-function checkNewRecord(ex) {
+function showMuscleCelebration(ex) {
+  const mu = getExMuscles(ex);
+  const m = mu && mu.p[0];
+  const arms = ["biceps","triceps","forearms","chest","delt_ant","delt_side","delt_rear"];
+  const legs = ["quads","hamstrings","glutes","calves","adductors","abductors"];
+  const back = ["lats","upper_back","lower_back","traps"];
+  const sym = !m || arms.includes(m) ? "💪" : legs.includes(m) ? "🦵" : back.includes(m) ? "🏋️" : "🔥";
+  const el = document.createElement("div");
+  el.className = "pr-fullscreen";
+  el.innerHTML = `<div class="pr-sym">${sym}</div><div class="pr-txt">Ce l'hai fatta!</div>`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1300);
+}
+function checkNewRecord(ex, rawWeight) {
   if (!ex || ex.isBW || ex.tipo === "cardio") return;
   const prevMax = getAllTimeMaxWeight(ex.nome, false);
   if (prevMax === null || prevMax <= 0) return;
-  const eff = calcEffectiveWeight(Number(ex.peso) || 0, Boolean(ex.perLato), false);
+  const w = (rawWeight !== undefined && rawWeight !== null) ? Number(rawWeight) : (Number(ex.peso) || 0);
+  const eff = calcEffectiveWeight(w, Boolean(ex.perLato), false);
   const key = `${todayISO()}|${ex.nome}|${eff}`;
   if (eff > prevMax && !prShown.has(key)) {
     prShown.add(key);
     launchConfetti(110);
-    showToast(`🏆 Nuovo record su ${ex.nome}: ${ex.peso} ${ex.unita || "kg"}!`);
+    showMuscleCelebration(ex);
+    showToast(`🏆 Nuovo record su ${ex.nome}: ${w} ${ex.unita || "kg"}!`);
     hapticTick(60);
   }
 }
@@ -7244,7 +7419,7 @@ try { ensureSessionInterval(); } catch (e) { console.error(e); }
 try { renderWorkout(); } catch (e) { console.error(e); }
 try { initStartupScreen(); } catch (e) { console.error(e); }
 try {
-  if (HAS_GAS || ((!isScriptableActive() || (state.cfg && state.cfg.platformMode === "web")) && state.cfg && state.cfg.googleScriptUrl)) {
+  if (HAS_GAS || ((!isScriptableActive() || (state.cfg && state.cfg.platformMode === "web")) && getDriveUrl())) {
     pullFromGoogleDrive(true);
   }
 } catch (e) { console.error(e); }
